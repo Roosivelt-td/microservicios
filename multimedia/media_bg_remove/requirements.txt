@@ -1,6 +1,7 @@
 fastapi==0.110.0
 uvicorn==0.28.0
+numpy<2
+rembg==2.0.55
+Pillow==10.2.0
 python-multipart==0.0.9
-pillow==10.2.0
-rembg==2.0.50
-onnxruntime==1.17.1
+requests==2.31.0
