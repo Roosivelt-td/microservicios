@@ -33,60 +33,110 @@ def cleanup_files(*paths):
 
 @app.get("/", response_class=HTMLResponse)
 def serve_ui():
-    """Interfaz gráfica dedicada para este microservicio sin referencias al dashboard principal."""
     return """
     <!DOCTYPE html>
     <html lang="es">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Doc Converter Microservice</title>
+        <title>Doc Converter - BentoPDF</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <style>
+            body { background-color: #0b0f19; color: #f8fafc; }
+            .bento-card {
+                background-color: #111827;
+                border: 1px solid #1f2937;
+            }
+        </style>
     </head>
-    <body class="bg-gray-50 font-sans text-gray-800 min-h-screen flex flex-col items-center justify-center p-4">
-        <div class="max-w-xl w-full bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-            <div class="flex items-center space-x-3 mb-5">
-                <div class="bg-blue-100 p-3 rounded-xl text-blue-600">
-                    <i class="fa-solid fa-file-word text-2xl"></i>
+    <body class="font-sans min-h-screen flex flex-col">
+
+        <!-- Top Header -->
+        <header class="border-b border-gray-800 bg-[#0b0f19]/80 backdrop-blur sticky top-0 z-50">
+            <div class="container mx-auto px-6 h-16 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-cubes text-lg"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
-                <div>
-                    <h1 class="text-xl font-bold text-gray-800">Doc Converter Microservice</h1>
-                    <p class="text-xs text-gray-500">Puerto 8002 &bull; Listo para Iframe o Modal</p>
-                </div>
+                <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
+                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Dashboard Principal</span>
+                    </a>
+                    <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
+                        Puerto 8002
+                    </span>
+                </nav>
             </div>
+        </header>
 
-            <form onsubmit="submitDoc(event)" class="space-y-4">
-                <div id="dropzone" class="border-2 border-dashed border-blue-200 bg-blue-50/30 hover:bg-blue-50 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center">
-                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-blue-500 mb-2"></i>
-                    <p class="text-sm font-medium text-gray-700 mb-1">Arrastra tu Word o PPT aquí, o <span class="text-blue-600 underline">busca en tu equipo</span></p>
-                    <p class="text-xs text-gray-400">Archivos .doc, .docx, .ppt, .pptx (Haz clic para ver detalles)</p>
-                    <input type="file" id="doc-file" accept=".doc,.docx,.ppt,.pptx" class="hidden" onchange="handleFile(this.files[0])">
+        <!-- Main Content -->
+        <main class="container mx-auto px-6 py-10 flex-grow flex items-center justify-center">
+            <div class="max-w-2xl w-full bento-card rounded-3xl p-8 shadow-2xl space-y-6">
+
+                <div class="flex items-center space-x-4">
+                    <div class="bg-indigo-600/20 border border-indigo-500/30 p-3.5 rounded-2xl text-indigo-400">
+                        <i class="fa-solid fa-file-word text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-white">Doc Converter</h1>
+                        <p class="text-xs text-gray-400">Transforma documentos Word (.doc, .docx) y PowerPoint (.ppt, .pptx) a PDF.</p>
+                    </div>
                 </div>
 
-                <div id="preview"></div>
+                <!-- Step-by-Step Header -->
+                <div class="grid grid-cols-3 gap-2 bg-[#1f2937]/50 border border-gray-800 rounded-2xl p-3 text-xs font-medium text-gray-300 text-center">
+                    <div class="flex items-center justify-center space-x-2 text-indigo-400">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-[10px] font-bold">1</span>
+                        <span>Cargar</span>
+                    </div>
+                    <div class="flex items-center justify-center space-x-2 text-gray-400">
+                        <span class="w-5 h-5 rounded-full bg-gray-800 flex items-center justify-center text-[10px] font-bold">2</span>
+                        <span>Procesar</span>
+                    </div>
+                    <div class="flex items-center justify-center space-x-2 text-gray-400">
+                        <span class="w-5 h-5 rounded-full bg-gray-800 flex items-center justify-center text-[10px] font-bold">3</span>
+                        <span>Guardar (Save As)</span>
+                    </div>
+                </div>
 
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl shadow transition flex items-center justify-center space-x-2">
-                    <i class="fa-solid fa-file-arrow-down"></i>
-                    <span>Convertir a PDF y Guardar...</span>
-                </button>
-            </form>
+                <form onsubmit="submitDoc(event)" class="space-y-5">
+                    <div id="dropzone" class="border-2 border-dashed border-gray-700 bg-gray-900/40 hover:bg-gray-900 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center group">
+                        <div class="bg-indigo-600/10 p-4 rounded-2xl text-indigo-400 mb-3 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-white mb-1">Arrastra tu documento Office, o <span class="text-indigo-400 underline">busca en tu equipo</span></p>
+                        <p class="text-xs text-gray-400">Formatos: .doc, .docx, .ppt, .pptx (Haz clic para ver detalles)</p>
+                        <input type="file" id="doc-file" accept=".doc,.docx,.ppt,.pptx" class="hidden" onchange="handleFile(this.files[0])">
+                    </div>
 
-            <div id="notification" class="mt-4 hidden p-3 rounded-lg text-xs"></div>
-        </div>
+                    <div id="preview"></div>
+
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>Convertir a PDF y Guardar...</span>
+                    </button>
+                </form>
+
+                <div id="notification" class="hidden p-4 rounded-xl text-xs font-medium"></div>
+            </div>
+        </main>
 
         <!-- Modal de Previsualización -->
-        <div id="fileModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6">
-                <div class="flex justify-between items-center mb-4 border-b pb-2">
-                    <h3 id="modalTitle" class="font-bold text-gray-800 text-base">Detalles del Archivo</h3>
-                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <div id="fileModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-[#111827] border border-gray-800 rounded-3xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                    <h3 id="modalTitle" class="font-bold text-white text-base">Detalles del Archivo</h3>
+                    <button onclick="closeModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
-                <div class="space-y-3 text-sm text-gray-600">
+                <div class="space-y-3 text-xs text-gray-300">
                     <p><strong>Nombre:</strong> <span id="modalFileName"></span></p>
                     <p><strong>Tipo:</strong> <span id="modalFileType"></span></p>
                     <p><strong>Tamaño:</strong> <span id="modalFileSize"></span></p>
-                    <div class="bg-blue-50 p-3 rounded-lg text-xs text-blue-700 mt-4">
+                    <div class="bg-indigo-950/50 border border-indigo-500/30 p-3 rounded-xl text-indigo-300 mt-4">
                         <i class="fa-solid fa-info-circle mr-1"></i> Este documento Office se convertirá automáticamente a PDF.
                     </div>
                 </div>
@@ -99,11 +149,11 @@ def serve_ui():
             const fileInput = document.getElementById('doc-file');
 
             dropzone.addEventListener('click', () => fileInput.click());
-            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('bg-blue-100'); });
-            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('bg-blue-100'));
+            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-500', 'bg-gray-900'); });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-indigo-500', 'bg-gray-900'));
             dropzone.addEventListener('drop', (e) => {
                 e.preventDefault();
-                dropzone.classList.remove('bg-blue-100');
+                dropzone.classList.remove('border-indigo-500', 'bg-gray-900');
                 if(e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
             });
 
@@ -111,15 +161,15 @@ def serve_ui():
                 selectedFile = file;
                 const prev = document.getElementById('preview');
                 const isWord = file.name.endsWith('.doc') || file.name.endsWith('.docx');
-                const icon = isWord ? 'fa-file-word text-blue-500' : 'fa-file-powerpoint text-orange-500';
+                const icon = isWord ? 'fa-file-word text-indigo-400' : 'fa-file-powerpoint text-indigo-400';
 
                 prev.innerHTML = `
-                    <div class="flex items-center justify-between bg-white border p-3 rounded-xl shadow-xs text-xs cursor-pointer hover:border-blue-400 transition" onclick="openModal()">
-                        <div class="flex items-center space-x-2 truncate mr-2">
-                            <i class="fa-solid ${icon} text-xl flex-shrink-0"></i>
-                            <span class="truncate font-medium text-gray-700">${file.name}</span>
+                    <div class="flex items-center justify-between bg-[#1f2937]/60 border border-gray-800 p-3.5 rounded-xl text-xs cursor-pointer hover:border-indigo-500 transition" onclick="openModal()">
+                        <div class="flex items-center space-x-2.5 truncate mr-2">
+                            <i class="fa-solid ${icon} text-lg flex-shrink-0"></i>
+                            <span class="truncate font-medium text-gray-200">${file.name}</span>
                         </div>
-                        <button type="button" onclick="event.stopPropagation(); selectedFile=null; document.getElementById('preview').innerHTML='';" class="text-gray-400 hover:text-red-600 p-1">
+                        <button type="button" onclick="event.stopPropagation(); selectedFile=null; document.getElementById('preview').innerHTML='';" class="text-gray-400 hover:text-red-400 p-1">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>`;
@@ -144,10 +194,58 @@ def serve_ui():
                 let suggestedName = selectedFile.name.substring(0, selectedFile.name.lastIndexOf('.')) + '_convertido.pdf';
                 let handle = null;
 
-                // 1. Preguntar DÓNDE GUARDAR y QUÉ NOMBRE poner antes de procesar
                 if ('showSaveFilePicker' in window) {
                     try {
                         handle = await window.showSaveFilePicker({
+                            suggestedName: suggestedName,
+                            types: [{ description: 'Archivos PDF', accept: { 'application/pdf': ['.pdf'] } }]
+                        });
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                    }
+                } else {
+                    const customName = prompt('¿Qué nombre deseas darle al PDF convertido?', suggestedName);
+                    if (!customName) return;
+                    suggestedName = customName.endsWith('.pdf') ? customName : customName + '.pdf';
+                }
+
+                const fd = new FormData();
+                fd.append('file', selectedFile);
+
+                const notif = document.getElementById('notification');
+                notif.className = 'mt-4 p-4 rounded-xl text-xs bg-indigo-950/50 border border-indigo-500/30 text-indigo-300';
+                notif.textContent = 'Convirtiendo documento a PDF con LibreOffice...';
+                notif.classList.remove('hidden');
+
+                try {
+                    const res = await fetch('/convert', { method: 'POST', body: fd });
+                    if(!res.ok) throw new Error('Error en conversión');
+                    const blob = await res.blob();
+
+                    if (handle) {
+                        const writable = await handle.createWritable();
+                        await writable.write(blob);
+                        await writable.close();
+                        notif.className = 'mt-4 p-4 rounded-xl text-xs bg-emerald-950/50 border border-emerald-500/30 text-emerald-300';
+                        notif.textContent = '¡Archivo convertido y guardado con éxito!';
+                    } else {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url; a.download = suggestedName;
+                        a.click();
+                        notif.className = 'mt-4 p-4 rounded-xl text-xs bg-emerald-950/50 border border-emerald-500/30 text-emerald-300';
+                        notif.textContent = '¡Conversión completada y guardada!';
+                    }
+                } catch(err) {
+                    notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
+                    notif.textContent = err.message;
+                }
+            }
+        </script>
+    </body>
+    </html>
+    """
+
                             suggestedName: suggestedName,
                             types: [{ description: 'Archivos PDF', accept: { 'application/pdf': ['.pdf'] } }]
                         });

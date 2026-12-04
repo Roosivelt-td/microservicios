@@ -78,45 +78,96 @@ def serve_ui():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Thumbnail Generator Microservice</title>
+        <title>Thumbnail Generator - BentoPDF</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <style>
+            body { background-color: #0b0f19; color: #f8fafc; }
+            .bento-card {
+                background-color: #111827;
+                border: 1px solid #1f2937;
+            }
+        </style>
     </head>
-    <body class="bg-gray-950 font-sans text-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
-        <div class="max-w-xl w-full bg-gray-900 rounded-2xl shadow-xl border border-gray-800 p-6">
-            <div class="flex items-center space-x-3 mb-5">
-                <div class="bg-indigo-600 p-3 rounded-xl text-white">
-                    <i class="fa-solid fa-image text-2xl"></i>
+    <body class="font-sans min-h-screen flex flex-col">
+
+        <!-- Top Header -->
+        <header class="border-b border-gray-800 bg-[#0b0f19]/80 backdrop-blur sticky top-0 z-50">
+            <div class="container mx-auto px-6 h-16 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-cubes text-lg"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
-                <div>
-                    <h1 class="text-xl font-bold text-white">Thumbnail Generator</h1>
-                    <p class="text-xs text-gray-400">Puerto 8019 &bull; Extracción de miniaturas con FFmpeg</p>
-                </div>
+                <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
+                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Dashboard Principal</span>
+                    </a>
+                    <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
+                        Puerto 8019
+                    </span>
+                </nav>
             </div>
+        </header>
 
-            <form onsubmit="submitThumbnail(event)" class="space-y-4">
-                <div id="dropzone" class="border-2 border-dashed border-indigo-500/40 bg-indigo-950/20 hover:bg-indigo-950/40 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center">
-                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-400 mb-2"></i>
-                    <p class="text-sm font-medium text-gray-200 mb-1">Arrastra tu video, o <span class="text-indigo-400 underline">busca</span></p>
-                    <p class="text-xs text-gray-500">MP4, AVI, MOV, MKV, etc.</p>
-                    <input type="file" id="video-file" accept="video/*" class="hidden" onchange="handleFile(this.files[0])">
+        <!-- Main Content -->
+        <main class="container mx-auto px-6 py-10 flex-grow flex items-center justify-center">
+            <div class="max-w-2xl w-full bento-card rounded-3xl p-8 shadow-2xl space-y-6">
+
+                <div class="flex items-center space-x-4">
+                    <div class="bg-indigo-600/20 border border-indigo-500/30 p-3.5 rounded-2xl text-indigo-400">
+                        <i class="fa-solid fa-image text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-white">Thumbnail Generator</h1>
+                        <p class="text-xs text-gray-400">Extrae miniaturas de alta calidad en fotogramas específicos de tus videos.</p>
+                    </div>
                 </div>
 
-                <div id="preview"></div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-400 mb-1">Timestamp (HH:MM:SS o segundos):</label>
-                    <input type="text" id="timestamp" value="00:00:01" class="w-full bg-gray-800 border border-gray-700 rounded-xl p-2.5 text-xs text-white">
+                <!-- Step-by-Step Header -->
+                <div class="grid grid-cols-3 gap-2 bg-[#1f2937]/50 border border-gray-800 rounded-2xl p-3 text-xs font-medium text-gray-300 text-center">
+                    <div class="flex items-center justify-center space-x-2 text-indigo-400">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-[10px] font-bold">1</span>
+                        <span>Cargar</span>
+                    </div>
+                    <div class="flex items-center justify-center space-x-2 text-gray-400">
+                        <span class="w-5 h-5 rounded-full bg-gray-800 flex items-center justify-center text-[10px] font-bold">2</span>
+                        <span>Procesar</span>
+                    </div>
+                    <div class="flex items-center justify-center space-x-2 text-gray-400">
+                        <span class="w-5 h-5 rounded-full bg-gray-800 flex items-center justify-center text-[10px] font-bold">3</span>
+                        <span>Guardar (Save As)</span>
+                    </div>
                 </div>
 
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 rounded-xl shadow transition flex items-center justify-center space-x-2">
-                    <i class="fa-solid fa-camera"></i>
-                    <span>Generar Miniatura y Guardar...</span>
-                </button>
-            </form>
+                <form onsubmit="submitThumbnail(event)" class="space-y-5">
+                    <div id="dropzone" class="border-2 border-dashed border-gray-700 bg-gray-900/40 hover:bg-gray-900 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center group">
+                        <div class="bg-indigo-600/10 p-4 rounded-2xl text-indigo-400 mb-3 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-white mb-1">Arrastra tu video, o <span class="text-indigo-400 underline">busca en tu equipo</span></p>
+                        <p class="text-xs text-gray-400">MP4, AVI, MOV, MKV (Haz clic para ver detalles)</p>
+                        <input type="file" id="video-file" accept="video/*" class="hidden" onchange="handleFile(this.files[0])">
+                    </div>
 
-            <div id="notification" class="mt-4 hidden p-3 rounded-lg text-xs"></div>
-        </div>
+                    <div id="preview"></div>
+
+                    <div class="bg-gray-900/40 border border-gray-800 rounded-2xl p-4">
+                        <label class="block text-xs font-semibold text-gray-300 mb-2">Timestamp (HH:MM:SS o segundos):</label>
+                        <input type="text" id="timestamp" value="00:00:01" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>Generar Miniatura y Guardar...</span>
+                    </button>
+                </form>
+
+                <div id="notification" class="hidden p-4 rounded-xl text-xs font-medium"></div>
+            </div>
+        </main>
 
         <script>
             let selectedFile = null;
@@ -124,11 +175,11 @@ def serve_ui():
             const fileInput = document.getElementById('video-file');
 
             dropzone.addEventListener('click', () => fileInput.click());
-            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('bg-indigo-900/40'); });
-            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('bg-indigo-900/40'));
+            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-500', 'bg-gray-900'); });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-indigo-500', 'bg-gray-900'));
             dropzone.addEventListener('drop', (e) => {
                 e.preventDefault();
-                dropzone.classList.remove('bg-indigo-900/40');
+                dropzone.classList.remove('border-indigo-500', 'bg-gray-900');
                 if(e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
             });
 
@@ -136,13 +187,80 @@ def serve_ui():
                 selectedFile = file;
                 const prev = document.getElementById('preview');
                 prev.innerHTML = `
-                    <div class="flex items-center justify-between bg-gray-800 border border-gray-700 p-3 rounded-xl text-xs">
-                        <span class="text-gray-300">${file.name} (${(file.size/1024/1024).toFixed(2)} MB)</span>
-                        <button type="button" onclick="selectedFile=null;document.getElementById('preview').innerHTML='';" class="text-gray-400 hover:text-red-400">
+                    <div class="flex items-center justify-between bg-[#1f2937]/60 border border-gray-800 p-3.5 rounded-xl text-xs">
+                        <div class="flex items-center space-x-2.5 truncate mr-2">
+                            <i class="fa-solid fa-file-video text-indigo-400 text-lg flex-shrink-0"></i>
+                            <span class="truncate font-medium text-gray-200">${file.name} (${(file.size/1024/1024).toFixed(2)} MB)</span>
+                        </div>
+                        <button type="button" onclick="selectedFile=null;document.getElementById('preview').innerHTML='';" class="text-gray-400 hover:text-red-400 p-1">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>`;
             }
+
+            async function submitThumbnail(e) {
+                e.preventDefault();
+                if(!selectedFile) { alert('Selecciona un video'); return; }
+
+                let suggestedName = selectedFile.name.substring(0, selectedFile.name.lastIndexOf('.')) + '_thumb.jpg';
+                let handle = null;
+
+                if ('showSaveFilePicker' in window) {
+                    try {
+                        handle = await window.showSaveFilePicker({
+                            suggestedName: suggestedName,
+                            types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg'] } }]
+                        });
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                    }
+                } else {
+                    const customName = prompt('Nombre para la miniatura:', suggestedName);
+                    if (!customName) return;
+                    suggestedName = customName.endsWith('.jpg') ? customName : customName + '.jpg';
+                }
+
+                const fd = new FormData();
+                fd.append('file', selectedFile);
+                fd.append('timestamp', document.getElementById('timestamp').value);
+
+                const notif = document.getElementById('notification');
+                notif.className = 'mt-4 p-4 rounded-xl text-xs bg-indigo-950/50 border border-indigo-500/30 text-indigo-300';
+                notif.textContent = 'Generando miniatura...';
+                notif.classList.remove('hidden');
+
+                try {
+                    const res = await fetch('/thumbnail', { method: 'POST', body: fd });
+                    if(!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.detail || 'Error al generar miniatura');
+                    }
+                    const blob = await res.blob();
+
+                    if (handle) {
+                        const writable = await handle.createWritable();
+                        await writable.write(blob);
+                        await writable.close();
+                        notif.className = 'mt-4 p-4 rounded-xl text-xs bg-emerald-950/50 border border-emerald-500/30 text-emerald-300';
+                        notif.textContent = '¡Miniatura generada y guardada con éxito!';
+                    } else {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url; a.download = suggestedName;
+                        a.click();
+                        notif.className = 'mt-4 p-4 rounded-xl text-xs bg-emerald-950/50 border border-emerald-500/30 text-emerald-300';
+                        notif.textContent = '¡Miniatura generada con éxito!';
+                    }
+                } catch(err) {
+                    notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
+                    notif.textContent = err.message;
+                }
+            }
+        </script>
+    </body>
+    </html>
+    """
+
 
             async function submitThumbnail(e) {
                 e.preventDefault();
