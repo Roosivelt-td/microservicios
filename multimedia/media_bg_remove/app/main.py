@@ -1,0 +1,187 @@
+import os
+import tempfile
+from fastapi import FastAPI, UploadFile, File, HTTPException, BackgroundTasks
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
+from rembg import remove
+from PIL import Image
+
+app = FastAPI(title="Background Remover Microservice", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+def cleanup_files(*paths):
+    for path in paths:
+        try:
+            if path and os.path.exists(path):
+                os.remove(path)
+        except Exception as e:
+            print(f"Error limpiando {path}: {e}")
+
+@app.get("/health")
+def health():
+    return {"status": "active", "service": "bg-remove-service"}
+
+@app.post("/remove")
+async def remove_background(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
+    if not file.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp")):
+        raise HTTPException(status_code=400, detail="Formato de imagen no soportado")
+
+    temp_in = tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(file.filename)[1])
+    temp_out = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
+    temp_in.close()
+    temp_out.close()
+
+    try:
+        content = await file.read()
+        with open(temp_in.name, "wb") as f:
+            f.write(content)
+
+        input_image = Image.open(temp_in.name)
+        output_image = remove(input_image)
+        output_image.save(temp_out.name, format="PNG")
+
+        background_tasks.add_task(cleanup_files, temp_in.name, temp_out.name)
+
+        base_name = os.path.splitext(file.filename)[0]
+        return FileResponse(temp_out.name, media_type="image/png", filename=f"{base_name}_nobg.png")
+    except Exception as e:
+        cleanup_files(temp_in.name, temp_out.name)
+        raise HTTPException(status_code=500, detail=f"Error removiendo fondo: {str(e)}")
+
+@app.get("/", response_class=HTMLResponse)
+def serve_ui():
+    return """
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Background Remover Microservice</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </head>
+    <body class="bg-gray-900 font-sans text-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="max-w-xl w-full bg-gray-800 rounded-2xl shadow-xl border border-gray-700 p-6">
+            <div class="flex items-center space-x-3 mb-5">
+                <div class="bg-indigo-600 p-3 rounded-xl text-white">
+                    <i class="fa-solid fa-wand-magic-sparkles text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white">Background Remover</h1>
+                    <p class="text-xs text-gray-400">Puerto 8015 &bull; Eliminación de fondo con IA (Rembg)</p>
+                </div>
+            </div>
+
+            <form onsubmit="submitRemove(event)" class="space-y-4">
+                <div id="dropzone" class="border-2 border-dashed border-indigo-500/40 bg-indigo-950/20 hover:bg-indigo-950/40 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-400 mb-2"></i>
+                    <p class="text-sm font-medium text-gray-200 mb-1">Arrastra tu imagen, o <span class="text-indigo-400 underline">busca en tu equipo</span></p>
+                    <p class="text-xs text-gray-500">PNG, JPG, WEBP</p>
+                    <input type="file" id="img-file" accept="image/*" class="hidden" onchange="handleFile(this.files[0])">
+                </div>
+
+                <div id="preview"></div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 rounded-xl shadow transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-scissors"></i>
+                    <span>Remover Fondo y Guardar...</span>
+                </button>
+            </form>
+
+            <div id="notification" class="mt-4 hidden p-3 rounded-lg text-xs"></div>
+        </div>
+
+        <script>
+            let selectedFile = null;
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('img-file');
+
+            dropzone.addEventListener('click', () => fileInput.click());
+            dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('bg-indigo-900/40'); });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('bg-indigo-900/40'));
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('bg-indigo-900/40');
+                if(e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+            });
+
+            function handleFile(file) {
+                selectedFile = file;
+                const prev = document.getElementById('preview');
+                prev.innerHTML = `
+                    <div class="flex items-center justify-between bg-gray-900 border border-gray-700 p-3 rounded-xl text-xs">
+                        <span class="font-medium text-gray-300">${file.name} (${(file.size/1024/1024).toFixed(2)} MB)</span>
+                        <button type="button" onclick="selectedFile=null;document.getElementById('preview').innerHTML='';" class="text-gray-400 hover:text-red-400">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>`;
+            }
+
+            async function submitRemove(e) {
+                e.preventDefault();
+                if(!selectedFile) { alert('Selecciona una imagen'); return; }
+
+                let suggestedName = selectedFile.name.substring(0, selectedFile.name.lastIndexOf('.')) + '_nobg.png';
+                let handle = null;
+
+                if ('showSaveFilePicker' in window) {
+                    try {
+                        handle = await window.showSaveFilePicker({
+                            suggestedName: suggestedName,
+                            types: [{ description: 'PNG Image', accept: { 'image/png': ['.png'] } }]
+                        });
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                    }
+                } else {
+                    const customName = prompt('Nombre para la imagen sin fondo:', suggestedName);
+                    if (!customName) return;
+                    suggestedName = customName.endsWith('.png') ? customName : customName + '.png';
+                }
+
+                const fd = new FormData();
+                fd.append('file', selectedFile);
+
+                const notif = document.getElementById('notification');
+                notif.className = 'mt-4 p-3 rounded-lg text-xs bg-blue-900/50 text-blue-200';
+                notif.textContent = 'Procesando imagen con IA (rembg)... esto puede tardar unos segundos.';
+                notif.classList.remove('hidden');
+
+                try {
+                    const res = await fetch('/remove', { method: 'POST', body: fd });
+                    if(!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.detail || 'Error al remover fondo');
+                    }
+                    const blob = await res.blob();
+
+                    if (handle) {
+                        const writable = await handle.createWritable();
+                        await writable.write(blob);
+                        await writable.close();
+                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-emerald-900/50 text-emerald-200';
+                        notif.textContent = '¡Fondo removido y guardado con éxito!';
+                    } else {
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url; a.download = suggestedName;
+                        a.click();
+                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-emerald-900/50 text-emerald-200';
+                        notif.textContent = '¡Fondo removido con éxito!';
+                    }
+                } catch(err) {
+                    notif.className = 'mt-4 p-3 rounded-lg text-xs bg-red-900/50 text-red-200';
+                    notif.textContent = err.message;
+                }
+            }
+        </script>
+    </body>
+    </html>
+    """
