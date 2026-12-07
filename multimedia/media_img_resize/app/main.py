@@ -128,12 +128,12 @@ def serve_ui():
                     <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
                 <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
-                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Dashboard Principal</span>
                     </a>
                     <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
-                        Puerto 8016
+                        Puerto 7016
                     </span>
                 </nav>
             </div>
@@ -299,91 +299,6 @@ def serve_ui():
                     }
                 } catch(err) {
                     notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
-                    notif.textContent = err.message;
-                }
-            }
-        </script>
-    </body>
-    </html>
-    """
-
-
-            function handleFiles(files) {
-                selectedFiles = Array.from(files);
-                const prev = document.getElementById('preview');
-                prev.innerHTML = selectedFiles.map(f => `
-                    <div class="flex items-center justify-between bg-gray-800 border border-gray-700 p-2.5 rounded-xl text-xs">
-                        <span class="text-gray-300">${f.name}</span>
-                        <span class="text-gray-500">${(f.size/1024/1024).toFixed(2)} MB</span>
-                    </div>`).join('');
-            }
-
-            async function submitResize(e) {
-                e.preventDefault();
-                if(selectedFiles.length === 0) { alert('Selecciona al menos una imagen'); return; }
-
-                const width = document.getElementById('width').value;
-                const height = document.getElementById('height').value;
-                const percentage = document.getElementById('percentage').value;
-
-                if(!width && !height && !percentage) {
-                    alert('Especifica ancho, alto o porcentaje.');
-                    return;
-                }
-
-                let suggestedName = 'imagenes_redimensionadas.zip';
-                let handle = null;
-
-                if ('showSaveFilePicker' in window) {
-                    try {
-                        handle = await window.showSaveFilePicker({
-                            suggestedName: suggestedName,
-                            types: [{ description: 'ZIP Archive', accept: { 'application/zip': ['.zip'] } }]
-                        });
-                    } catch (err) {
-                        if (err.name === 'AbortError') return;
-                    }
-                } else {
-                    const customName = prompt('Nombre para el archivo ZIP:', suggestedName);
-                    if (!customName) return;
-                    suggestedName = customName.endsWith('.zip') ? customName : customName + '.zip';
-                }
-
-                const fd = new FormData();
-                selectedFiles.forEach(f => fd.append('files', f));
-                if(width) fd.append('width', width);
-                if(height) fd.append('height', height);
-                if(percentage) fd.append('percentage', percentage);
-
-                const notif = document.getElementById('notification');
-                notif.className = 'mt-4 p-3 rounded-lg text-xs bg-blue-900/50 text-blue-200';
-                notif.textContent = 'Redimensionando imágenes...';
-                notif.classList.remove('hidden');
-
-                try {
-                    const res = await fetch('/resize', { method: 'POST', body: fd });
-                    if(!res.ok) {
-                        const errData = await res.json().catch(() => ({}));
-                        throw new Error(errData.detail || 'Error al redimensionar imágenes');
-                    }
-                    const blob = await res.blob();
-
-                    if (handle) {
-                        const writable = await handle.createWritable();
-                        await writable.write(blob);
-                        await writable.close();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-emerald-900/50 text-emerald-200';
-                        notif.textContent = '¡Imágenes redimensionadas y guardadas con éxito!';
-                    } else {
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url; a.download = suggestedName;
-                        a.click();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-emerald-900/50 text-emerald-200';
-                        notif.textContent = '¡Imágenes redimensionadas con éxito!';
-                    }
-                } catch(err) {
-                    notif.className = 'mt-4 p-3 rounded-lg text-xs bg-red-900/50 text-red-200';
                     notif.textContent = err.message;
                 }
             }

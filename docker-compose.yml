@@ -3,7 +3,7 @@ services:
     build: ./dashboard
     container_name: main-dashboard
     ports:
-      - "8000:80"
+      - "7000:80"
     restart: unless-stopped
     networks:
       - micro-net
@@ -12,7 +12,7 @@ services:
     build: ./documentos/doc_pdf_merger
     container_name: pdf-merger-service
     ports:
-      - "8001:8001"
+      - "7001:7001"
     restart: unless-stopped
     networks:
       - micro-net
@@ -21,7 +21,7 @@ services:
     build: ./documentos/doc_office_converter
     container_name: doc-converter-service
     ports:
-      - "8002:8002"
+      - "7002:7002"
     restart: unless-stopped
     networks:
       - micro-net
@@ -30,7 +30,7 @@ services:
     build: ./documentos/doc_universal_merger
     container_name: universal-merger-service
     ports:
-      - "8003:8003"
+      - "7003:7003"
     restart: unless-stopped
     networks:
       - micro-net
@@ -39,7 +39,7 @@ services:
     build: ./documentos/doc_pdf_compressor
     container_name: pdf-compressor-service
     ports:
-      - "8004:8004"
+      - "7004:7004"
     restart: unless-stopped
     networks:
       - micro-net
@@ -48,7 +48,7 @@ services:
     build: ./documentos/doc_img_to_pdf
     container_name: img-to-pdf-service
     ports:
-      - "8005:8005"
+      - "7005:7005"
     restart: unless-stopped
     networks:
       - micro-net
@@ -57,7 +57,7 @@ services:
     build: ./documentos/doc_pdf_splitter
     container_name: pdf-splitter-service
     ports:
-      - "8006:8006"
+      - "7006:7006"
     restart: unless-stopped
     networks:
       - micro-net
@@ -66,7 +66,7 @@ services:
     build: ./documentos/doc_ocr
     container_name: ocr-service
     ports:
-      - "8007:8007"
+      - "7007:7007"
     restart: unless-stopped
     networks:
       - micro-net
@@ -75,7 +75,7 @@ services:
     build: ./documentos/doc_pdf_to_word
     container_name: pdf-to-word-service
     ports:
-      - "8008:8008"
+      - "7008:7008"
     restart: unless-stopped
     networks:
       - micro-net
@@ -84,7 +84,7 @@ services:
     build: ./documentos/doc_excel_to_pdf
     container_name: excel-to-pdf-service
     ports:
-      - "8009:8009"
+      - "7009:7009"
     restart: unless-stopped
     networks:
       - micro-net
@@ -93,7 +93,7 @@ services:
     build: ./documentos/doc_pdf_to_img
     container_name: pdf-to-img-service
     ports:
-      - "8010:8010"
+      - "7010:7010"
     restart: unless-stopped
     networks:
       - micro-net
@@ -102,7 +102,7 @@ services:
     build: ./documentos/doc_comparator
     container_name: doc-comparator-service
     ports:
-      - "8011:8011"
+      - "7011:7011"
     restart: unless-stopped
     networks:
       - micro-net
@@ -111,7 +111,7 @@ services:
     build: ./documentos/doc_watermark
     container_name: watermark-service
     ports:
-      - "8012:8012"
+      - "7012:7012"
     restart: unless-stopped
     networks:
       - micro-net
@@ -120,7 +120,7 @@ services:
     build: ./documentos/doc_page_numberer
     container_name: page-numberer-service
     ports:
-      - "8013:8013"
+      - "7013:7013"
     restart: unless-stopped
     networks:
       - micro-net
@@ -129,7 +129,7 @@ services:
     build: ./documentos/doc_organizer
     container_name: doc-organizer-service
     ports:
-      - "8014:8014"
+      - "7014:7014"
     restart: unless-stopped
     networks:
       - micro-net
@@ -138,7 +138,7 @@ services:
     build: ./multimedia/media_bg_remove
     container_name: bg-remove-service
     ports:
-      - "8015:8015"
+      - "7015:7015"
     restart: unless-stopped
     networks:
       - micro-net
@@ -147,7 +147,7 @@ services:
     build: ./multimedia/media_img_resize
     container_name: img-resize-service
     ports:
-      - "8016:8016"
+      - "7016:7016"
     restart: unless-stopped
     networks:
       - micro-net
@@ -156,7 +156,7 @@ services:
     build: ./multimedia/media_img_convert
     container_name: img-convert-service
     ports:
-      - "8017:8017"
+      - "7017:7017"
     restart: unless-stopped
     networks:
       - micro-net
@@ -165,7 +165,7 @@ services:
     build: ./multimedia/media_video_compressor
     container_name: video-compressor-service
     ports:
-      - "8018:8018"
+      - "7018:7018"
     restart: unless-stopped
     networks:
       - micro-net
@@ -174,7 +174,7 @@ services:
     build: ./multimedia/media_thumbnail_generator
     container_name: thumbnail-generator-service
     ports:
-      - "8019:8019"
+      - "7019:7019"
     restart: unless-stopped
     networks:
       - micro-net
@@ -183,7 +183,7 @@ services:
     build: ./multimedia/media_audio_transcriber
     container_name: audio-transcriber-service
     ports:
-      - "8020:8020"
+      - "7020:7020"
     restart: unless-stopped
     networks:
       - micro-net

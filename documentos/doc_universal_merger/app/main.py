@@ -63,12 +63,12 @@ def serve_ui():
                     <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
                 <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
-                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Dashboard Principal</span>
                     </a>
                     <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
-                        Puerto 8003
+                        Puerto 7003
                     </span>
                 </nav>
             </div>
@@ -256,76 +256,7 @@ def serve_ui():
     </html>
     """
 
-                document.getElementById('modalFileType').textContent = file.type || 'Documento';
-                document.getElementById('modalFileSize').textContent = (file.size / 1024).toFixed(2) + ' KB';
-                document.getElementById('fileModal').classList.remove('hidden');
-            }
-
-            function closeModal() {
-                document.getElementById('fileModal').classList.add('hidden');
-            }
-
-            async function submitUniv(e) {
-                e.preventDefault();
-                if(filesList.length === 0) { alert('Selecciona al menos un archivo'); return; }
-
-                let handle = null;
-                let suggested = 'documento_universal_unido.pdf';
-
-                // 1. Preguntar DÓNDE GUARDAR y QUÉ NOMBRE poner antes de procesar
-                if ('showSaveFilePicker' in window) {
-                    try {
-                        handle = await window.showSaveFilePicker({
-                            suggestedName: suggested,
-                            types: [{ description: 'Archivos PDF', accept: { 'application/pdf': ['.pdf'] } }]
-                        });
-                    } catch (err) {
-                        if (err.name === 'AbortError') return; // Cancelado por el usuario
-                    }
-                } else {
-                    const customName = prompt('¿Qué nombre deseas darle al PDF unificado?', suggested);
-                    if (!customName) return;
-                    suggested = customName.endsWith('.pdf') ? customName : customName + '.pdf';
-                }
-
-                const fd = new FormData();
-                filesList.forEach(f => fd.append('files', f));
-
-                const notif = document.getElementById('notification');
-                notif.className = 'mt-4 p-3 rounded-lg text-xs bg-blue-50 text-blue-700';
-                notif.textContent = 'Procesando unión universal...';
-                notif.classList.remove('hidden');
-
-                try {
-                    const res = await fetch('/merge-universal', { method: 'POST', body: fd });
-                    if(!res.ok) throw new Error('Error en unión universal');
-                    const blob = await res.blob();
-
-                    if (handle) {
-                        const writable = await handle.createWritable();
-                        await writable.write(blob);
-                        await writable.close();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-green-50 text-green-700';
-                        notif.textContent = '¡Archivo guardado con éxito!';
-                    } else {
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url; a.download = suggested;
-                        a.click();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-green-50 text-green-700';
-                        notif.textContent = '¡Unión universal completada y guardada!';
-                    }
-                } catch(err) {
-                    notif.className = 'mt-4 p-3 rounded-lg text-xs bg-red-50 text-red-700';
-                    notif.textContent = err.message;
-                }
-            }
-        </script>
-    </body>
-    </html>
-    """
-
-@app.get("health")
+@app.get("/health")
 def health_check():
     return {"status": "active", "service": "universal-merger"}
 

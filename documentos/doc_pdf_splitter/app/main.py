@@ -63,12 +63,12 @@ def serve_ui():
                     <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
                 <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
-                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Dashboard Principal</span>
                     </a>
                     <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
-                        Puerto 8006
+                        Puerto 7006
                     </span>
                 </nav>
             </div>
@@ -268,84 +268,6 @@ def serve_ui():
                     }
                 } catch(err) {
                     notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
-                    notif.textContent = err.message;
-                }
-            }
-        </script>
-    </body>
-    </html>
-    """
-
-
-            function toggleMode() {
-                const mode = document.getElementById('splitMode').value;
-                if(mode === 'every') {
-                    document.getElementById('divEvery').classList.remove('hidden');
-                    document.getElementById('divRange').classList.add('hidden');
-                } else {
-                    document.getElementById('divEvery').classList.add('hidden');
-                    document.getElementById('divRange').classList.remove('hidden');
-                }
-            }
-
-            async function submitSplit(e) {
-                e.preventDefault();
-                if(!selectedFile) { alert('Selecciona un archivo PDF'); return; }
-
-                let suggestedName = selectedFile.name.substring(0, selectedFile.name.lastIndexOf('.')) + '_dividido.zip';
-                let handle = null;
-
-                if ('showSaveFilePicker' in window) {
-                    try {
-                        handle = await window.showSaveFilePicker({
-                            suggestedName: suggestedName,
-                            types: [{ description: 'Archivo ZIP', accept: { 'application/zip': ['.zip'] } }]
-                        });
-                    } catch (err) {
-                        if (err.name === 'AbortError') return;
-                    }
-                } else {
-                    const customName = prompt('¿Qué nombre deseas darle al archivo resultado (.zip)?', suggestedName);
-                    if (!customName) return;
-                    suggestedName = customName.endsWith('.zip') ? customName : customName + '.zip';
-                }
-
-                const mode = document.getElementById('splitMode').value;
-                const fd = new FormData();
-                fd.append('file', selectedFile);
-                fd.append('mode', mode);
-                fd.append('pages_per_file', document.getElementById('pagesPerFile').value);
-                fd.append('ranges', document.getElementById('pageRanges').value);
-
-                const notif = document.getElementById('notification');
-                notif.className = 'mt-4 p-3 rounded-lg text-xs bg-blue-50 text-blue-700';
-                notif.textContent = 'Dividiendo PDF...';
-                notif.classList.remove('hidden');
-
-                try {
-                    const res = await fetch('/split', { method: 'POST', body: fd });
-                    if(!res.ok) {
-                        const errData = await res.json().catch(() => ({}));
-                        throw new Error(errData.detail || 'Error al dividir PDF');
-                    }
-                    const blob = await res.blob();
-
-                    if (handle) {
-                        const writable = await handle.createWritable();
-                        await writable.write(blob);
-                        await writable.close();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-green-50 text-green-700';
-                        notif.textContent = '¡Archivos divididos guardados con éxito!';
-                    } else {
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url; a.download = suggestedName;
-                        a.click();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-green-50 text-green-700';
-                        notif.textContent = '¡División completada y descargada!';
-                    }
-                } catch(err) {
-                    notif.className = 'mt-4 p-3 rounded-lg text-xs bg-red-50 text-red-700';
                     notif.textContent = err.message;
                 }
             }

@@ -85,12 +85,12 @@ def serve_ui():
                     <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
                 <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
-                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Dashboard Principal</span>
                     </a>
                     <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
-                        Puerto 8008
+                        Puerto 7008
                     </span>
                 </nav>
             </div>

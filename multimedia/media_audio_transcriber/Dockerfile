@@ -9,6 +9,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY ./app ./app
 
-EXPOSE 8020
+EXPOSE 7020
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8020"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7020"]

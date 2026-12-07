@@ -12,22 +12,22 @@ microservicios/
 ├── docker-compose.yml             # Orquestador general de contenedores
 ├── README.md                      # Documentación del proyecto
 │
-├── dashboard/                     # Dashboard principal (Puerto 8000)
+├── dashboard/                     # Dashboard principal (Puerto 7000)
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   └── index.html                 # Interfaz visual general con monitoreo de estado
 │
-├── pdf-merger-service/            # Microservicio 1: Unión de PDFs (Puerto 8001)
+├── pdf-merger-service/            # Microservicio 1: Unión de PDFs (Puerto 7001)
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── app/main.py
 │
-├── doc-converter-service/         # Microservicio 2: Conversor Office a PDF (Puerto 8002)
+├── doc-converter-service/         # Microservicio 2: Conversor Office a PDF (Puerto 7002)
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── app/main.py
 │
-└── universal-merger-service/      # Microservicio 3: Unión Universal Word+PPT+PDF (Puerto 8003)
+└── universal-merger-service/      # Microservicio 3: Unión Universal Word+PPT+PDF (Puerto 7003)
     ├── Dockerfile
     ├── requirements.txt
     └── app/main.py
@@ -39,10 +39,10 @@ microservicios/
 
 | Microservicio | Carpeta | Puerto | Descripción |
 | :--- | :--- | :--- | :--- |
-| **Dashboard Principal** | `dashboard/` | `8000` | Interfaz gráfica general, monitoreo de salud (*health checks*) y herramientas de prueba. |
-| **PDF Merger Service** | `pdf-merger-service/` | `8001` | Une múltiples archivos PDF seleccionados en un único archivo PDF. |
-| **Doc Converter Service** | `doc-converter-service/` | `8002` | Convierte documentos Word (`.docx`, `.doc`) y PowerPoint (`.pptx`, `.ppt`) a PDF usando LibreOffice. |
-| **Universal Merger Service** | `universal-merger-service/` | `8003` | Combina simultáneamente archivos Word, PPT y PDF en un único PDF (convierte Office a PDF al vuelo y une todo). |
+| **Dashboard Principal** | `dashboard/` | `7000` | Interfaz gráfica general, monitoreo de salud (*health checks*) y herramientas de prueba. |
+| **PDF Merger Service** | `pdf-merger-service/` | `7001` | Une múltiples archivos PDF seleccionados en un único archivo PDF. |
+| **Doc Converter Service** | `doc-converter-service/` | `7002` | Convierte documentos Word (`.docx`, `.doc`) y PowerPoint (`.pptx`, `.ppt`) a PDF usando LibreOffice. |
+| **Universal Merger Service** | `universal-merger-service/` | `7003` | Combina simultáneamente archivos Word, PPT y PDF en un único PDF (convierte Office a PDF al vuelo y une todo). |
 
 ---
 
@@ -61,7 +61,7 @@ microservicios/
    docker-compose up --build
    ```
 3. Una vez iniciados los contenedores, abre tu navegador web y accede a:
-   👉 **[http://localhost:8000](http://localhost:8000)**
+   👉 **[http://localhost:7000](http://localhost:7000)**
 
 ---
 

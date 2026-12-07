@@ -62,12 +62,12 @@ def serve_ui():
                     <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
                 <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
-                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Dashboard Principal</span>
                     </a>
                     <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
-                        Puerto 8002
+                        Puerto 7002
                     </span>
                 </nav>
             </div>
@@ -238,55 +238,6 @@ def serve_ui():
                     }
                 } catch(err) {
                     notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
-                    notif.textContent = err.message;
-                }
-            }
-        </script>
-    </body>
-    </html>
-    """
-
-                            suggestedName: suggestedName,
-                            types: [{ description: 'Archivos PDF', accept: { 'application/pdf': ['.pdf'] } }]
-                        });
-                    } catch (err) {
-                        if (err.name === 'AbortError') return; // Cancelado por el usuario
-                    }
-                } else {
-                    const customName = prompt('¿Qué nombre deseas darle al PDF convertido?', suggestedName);
-                    if (!customName) return;
-                    suggestedName = customName.endsWith('.pdf') ? customName : customName + '.pdf';
-                }
-
-                const fd = new FormData();
-                fd.append('file', selectedFile);
-
-                const notif = document.getElementById('notification');
-                notif.className = 'mt-4 p-3 rounded-lg text-xs bg-blue-50 text-blue-700';
-                notif.textContent = 'Convirtiendo documento a PDF...';
-                notif.classList.remove('hidden');
-
-                try {
-                    const res = await fetch('/convert', { method: 'POST', body: fd });
-                    if(!res.ok) throw new Error('Error en conversión');
-                    const blob = await res.blob();
-
-                    if (handle) {
-                        const writable = await handle.createWritable();
-                        await writable.write(blob);
-                        await writable.close();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-green-50 text-green-700';
-                        notif.textContent = '¡Archivo convertido y guardado con éxito!';
-                    } else {
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url; a.download = suggestedName;
-                        a.click();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-green-50 text-green-700';
-                        notif.textContent = '¡Conversión completada y guardada!';
-                    }
-                } catch(err) {
-                    notif.className = 'mt-4 p-3 rounded-lg text-xs bg-red-50 text-red-700';
                     notif.textContent = err.message;
                 }
             }

@@ -101,12 +101,12 @@ def serve_ui():
                     <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
                 </div>
                 <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
-                    <a href="http://localhost:8000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
                         <i class="fa-solid fa-arrow-left"></i>
                         <span>Dashboard Principal</span>
                     </a>
                     <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
-                        Puerto 8019
+                        Puerto 7019
                     </span>
                 </nav>
             </div>
@@ -253,70 +253,6 @@ def serve_ui():
                     }
                 } catch(err) {
                     notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
-                    notif.textContent = err.message;
-                }
-            }
-        </script>
-    </body>
-    </html>
-    """
-
-
-            async function submitThumbnail(e) {
-                e.preventDefault();
-                if(!selectedFile) { alert('Selecciona un video'); return; }
-
-                let suggestedName = selectedFile.name.substring(0, selectedFile.name.lastIndexOf('.')) + '_thumb.jpg';
-                let handle = null;
-
-                if ('showSaveFilePicker' in window) {
-                    try {
-                        handle = await window.showSaveFilePicker({
-                            suggestedName: suggestedName,
-                            types: [{ description: 'JPEG Image', accept: { 'image/jpeg': ['.jpg'] } }]
-                        });
-                    } catch (err) {
-                        if (err.name === 'AbortError') return;
-                    }
-                } else {
-                    const customName = prompt('Nombre para la miniatura:', suggestedName);
-                    if (!customName) return;
-                    suggestedName = customName.endsWith('.jpg') ? customName : customName + '.jpg';
-                }
-
-                const fd = new FormData();
-                fd.append('file', selectedFile);
-                fd.append('timestamp', document.getElementById('timestamp').value);
-
-                const notif = document.getElementById('notification');
-                notif.className = 'mt-4 p-3 rounded-lg text-xs bg-blue-900/50 text-blue-200';
-                notif.textContent = 'Generando miniatura...';
-                notif.classList.remove('hidden');
-
-                try {
-                    const res = await fetch('/thumbnail', { method: 'POST', body: fd });
-                    if(!res.ok) {
-                        const errData = await res.json().catch(() => ({}));
-                        throw new Error(errData.detail || 'Error al generar miniatura');
-                    }
-                    const blob = await res.blob();
-
-                    if (handle) {
-                        const writable = await handle.createWritable();
-                        await writable.write(blob);
-                        await writable.close();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-emerald-900/50 text-emerald-200';
-                        notif.textContent = '¡Miniatura generada y guardada con éxito!';
-                    } else {
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url; a.download = suggestedName;
-                        a.click();
-                        notif.className = 'mt-4 p-3 rounded-lg text-xs bg-emerald-900/50 text-emerald-200';
-                        notif.textContent = '¡Miniatura generada con éxito!';
-                    }
-                } catch(err) {
-                    notif.className = 'mt-4 p-3 rounded-lg text-xs bg-red-900/50 text-red-200';
                     notif.textContent = err.message;
                 }
             }

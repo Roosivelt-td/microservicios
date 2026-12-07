@@ -1,30 +1,77 @@
-# PDF Merger Microservice (Puerto 8001)
+# PDF Merger Microservice (Puerto 7001)
 
-## ¿Para qué sirve?
-Este microservicio está diseñado específicamente para **unir múltiples archivos PDF en masa** en un único documento PDF unificado. Funciona de manera completamente *stateless* (sin estado): los archivos se reciben, se unen temporalmente en memoria/disco con la librería `pypdf`, se envían al cliente para que el navegador pregunte dónde guardarlos y se eliminan automáticamente sin dejar rastro en el servidor.
-
----
-
-## Endpoints Disponibles
-- `GET /`: Interfaz gráfica web interactiva (con soporte de arrastrar y soltar, tarjetas y modal de vista previa).
-- `GET /health`: Verificación de estado del servicio (`{"status": "active", "service": "pdf-merger"}`).
-- `POST /merge`: Recibe múltiples archivos PDF mediante `multipart/form-data` en el campo `files` y devuelve el PDF combinado.
+Microservicio de alto rendimiento diseñado para **unir múltiples documentos PDF** en un único archivo PDF final.
 
 ---
 
-## Cómo Ejecutar e Instalar en Docker (Independiente)
+## 🎯 ¿Para qué sirve y cuál es su objetivo?
+Permite consolidar múltiples archivos PDF en uno solo respetando el orden exacto de subida. Funciona de manera 100% **stateless** (sin estado): procesa los documentos en carpetas temporales aisladas y destruye los archivos fuente e intermedios automáticamente inmediatamente después de entregar la respuesta al cliente.
 
-### 1. Construir la imagen Docker
-Desde la carpeta `pdf-merger-service`, ejecuta:
+---
+
+## ⚙️ Flujo de Procesamiento Interno (Paso a Paso)
+1. **Recepción HTTP**: El cliente realiza una petición `POST /merge` enviando la lista de archivos en el parámetro `files` (`multipart/form-data`).
+2. **Almacenamiento Temporal**: Se crea un directorio temporal aislado (`tempfile.mkdtemp`) donde se guardan los archivos subidos.
+3. **Unión con PyPDF**: Se utiliza la librería Python `pypdf` (`PdfMerger`) para iterar y acoplar las páginas de cada documento secuencialmente.
+4. **Respuesta en Streaming**: Se retorna el documento final combinando como `FileResponse` (`application/pdf`).
+5. **Limpieza Automática (Stateless)**: Mediante `BackgroundTasks` de FastAPI, se invoca una función de limpieza que elimina el directorio temporal y todo su contenido.
+
+---
+
+## 🔌 Endpoints de la API REST
+
+### 1. Interfaz Web Interactiva
+- **URL**: `GET /`
+- **Descripción**: Carga la interfaz de usuario moderna con vista previa de archivos y arrastrar/soltar.
+
+### 2. Chequeo de Salud
+- **URL**: `GET /health`
+- **Respuesta**: `{"status": "active", "service": "pdf-merger"}`
+
+### 3. Unir PDFs
+- **URL**: `POST /merge`
+- **Parámetros**: `files` (Lista de archivos PDF via `multipart/form-data`).
+- **Respuesta**: Archivo binario `.pdf`.
+
+---
+
+## 💻 Ejemplos Prácticos de Consumo
+
+### Ejemplo 1: Mediante `cURL` (Consola / Bash)
 ```bash
+curl -X POST "http://localhost:7001/merge" \
+  -F "files=@documento1.pdf" \
+  -F "files=@documento2.pdf" \
+  -o "pdf_unificado.pdf"
+```
+
+### Ejemplo 2: Mediante Python (`requests`)
+```python
+import requests
+
+url = "http://localhost:7001/merge"
+files = [
+    ("files", ("doc1.pdf", open("doc1.pdf", "rb"), "application/pdf")),
+    ("files", ("doc2.pdf", open("doc2.pdf", "rb"), "application/pdf")),
+]
+
+response = requests.post(url, files=files)
+
+if response.status_code == 200:
+    with open("pdf_combinado.pdf", "wb") as f:
+        f.write(response.content)
+    print("¡PDFs unidos con éxito!")
+else:
+    print("Error:", response.text)
+```
+
+---
+
+## 🐳 Despliegue con Docker
+```bash
+# Construir la imagen
 docker build -t pdf-merger-service .
-```
 
-### 2. Ejecutar el contenedor
-Expone el servicio en el puerto `8001`:
-```bash
-docker run -d -p 8001:8001 --name pdf-merger-container pdf-merger-service
+# Ejecutar el contenedor en el puerto 7001
+docker run -d -p 7001:7001 --name pdf-merger-container pdf-merger-service
 ```
-
-### 3. Uso
-Abre tu navegador en **[http://localhost:8001](http://localhost:8001)** para usar su interfaz gráfica, o consúmelo desde un iframe o modal en tu aplicación principal.
