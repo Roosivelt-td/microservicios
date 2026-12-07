@@ -188,6 +188,24 @@ services:
     networks:
       - micro-net
 
+  tabular-to-json:
+    build: ./documentos/doc_tabular_to_json
+    container_name: tabular-to-json-service
+    ports:
+      - "7021:7021"
+    restart: unless-stopped
+    networks:
+      - micro-net
+
+  json-to-tabular:
+    build: ./documentos/doc_json_to_tabular
+    container_name: json-to-tabular-service
+    ports:
+      - "7022:7022"
+    restart: unless-stopped
+    networks:
+      - micro-net
+
 networks:
   micro-net:
     driver: bridge

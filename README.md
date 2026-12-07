@@ -1,6 +1,6 @@
 # Plataforma de Microservicios Documentales y Multimedia
 
-Una solución integral basada en **20 microservicios independientes + 1 Dashboard principal** orquestados con **Docker Compose**, diseñada para procesar, transformar y unificar documentos y archivos multimedia sin dejar rastro en el servidor (arquitectura *stateless* con limpieza automática).
+Una solución integral basada en **22 microservicios independientes + 1 Dashboard principal** orquestados con **Docker Compose**, diseñada para procesar, transformar y unificar documentos y archivos multimedia sin dejar rastro en el servidor (arquitectura *stateless* con limpieza automática).
 
 ---
 
@@ -31,7 +31,9 @@ microservicios/
 │   ├── doc_comparator/                    # Puerto 7011 - Comparador de Documentos (HTML)
 │   ├── doc_watermark/                     # Puerto 7012 - Marcas de Agua en PDFs
 │   ├── doc_page_numberer/                 # Puerto 7013 - Numeración de Páginas en PDFs
-│   └── doc_organizer/                     # Puerto 7014 - Organizador y Renombrador en Lote
+│   ├── doc_organizer/                     # Puerto 7014 - Organizador y Renombrador en Lote
+│   ├── doc_tabular_to_json/               # Puerto 7021 - Conversor CSV/Excel a JSON
+│   └── doc_json_to_tabular/               # Puerto 7022 - Conversor JSON a Excel/CSV
 │
 └── multimedia/                            # Módulo Multimedia e Imágenes
     ├── media_bg_remove/                   # Puerto 7015 - Eliminador de Fondo con IA (Rembg)
@@ -69,6 +71,8 @@ microservicios/
 | **18** | **Video Compressor** | `multimedia/media_video_compressor/` | `7018` | Comprime archivos de video mediante FFmpeg ajustando el factor de calidad constante (CRF H.264). |
 | **19** | **Thumbnail Generator**| `multimedia/media_thumbnail_generator/` | `7019` | Extrae fotogramas clave y miniaturas de archivos de video en un tiempo exacto (JPEG). |
 | **20** | **Audio Transcriber** | `multimedia/media_audio_transcriber/` | `7020` | Transcribe archivos de audio (`.mp3`, `.wav`, `.m4a`) a texto estructurado en múltiples idiomas. |
+| **21** | **Tabular to JSON** | `documentos/doc_tabular_to_json/` | `7021` | Extrae y convierte tablas CSV y planillas Excel (`.xlsx`, `.xls`) a JSON estructurado. |
+| **22** | **JSON to Tabular** | `documentos/doc_json_to_tabular/` | `7022` | Convierte datos y listas JSON a planillas de Microsoft Excel (`.xlsx`) o archivos CSV (`.csv`). |
 
 ---
 
