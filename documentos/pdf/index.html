@@ -1,0 +1,569 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>PDF Selector</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Alpine.js -->
+    <script
+        defer
+        src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js">
+    </script>
+
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 5px;
+            background: transparent;
+            font-family: Arial, sans-serif;
+        }
+
+        /* =================================
+           TARJETAS
+        ================================= */
+
+        .page-card {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: border-color .2s ease,
+                        background .2s ease,
+                        box-shadow .2s ease;
+        }
+
+        .page-card img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .page-card:hover {
+            border-color: #8bcce9;
+        }
+
+        /* =================================
+           CAPA DE SELECCIÓN
+        ================================= */
+
+        .selection-overlay {
+            opacity: 0;
+            transition: opacity .2s ease;
+        }
+
+        /* Mostrar check al pasar el mouse */
+
+        .page-card:hover .selection-overlay {
+            opacity: 1;
+        }
+
+        /* Mantener check si está seleccionado */
+
+        .page-card.selected .selection-overlay {
+            opacity: 1;
+        }
+
+        /* =================================
+           ESTADO SELECCIONADO
+        ================================= */
+
+        .page-card.selected {
+            border-color: #38a9d6;
+            background: #eaf7fd;
+            box-shadow: 0 3px 12px rgba(56,169,214,.15);
+        }
+
+        .page-card.selected .selection-overlay {
+            background: rgba(56,169,214,.38);
+        }
+
+        /* =================================
+           CHECK CENTRAL
+        ================================= */
+
+        .check-circle {
+            width: 58px;
+            height: 58px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: 3px solid white;
+            border-radius: 50%;
+
+            background: #36a9d7;
+            color: white;
+
+            font-size: 34px;
+            font-weight: bold;
+
+            box-shadow: 0 3px 12px rgba(0,0,0,.2);
+
+            transition: transform .2s ease,
+                        opacity .2s ease;
+        }
+
+        /* Check suave al pasar el mouse */
+
+        .page-card:not(.selected):hover .check-circle {
+            opacity: .65;
+            transform: scale(.95);
+        }
+
+        /* Check marcado */
+
+        .page-card.selected .check-circle {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* =================================
+           NUMERACIÓN
+        ================================= */
+
+        .order-number {
+            font-size: 48px;
+            line-height: 1;
+
+            font-weight: 800;
+            color: white;
+
+            text-shadow: 0 2px 7px rgba(0,0,0,.5);
+        }
+
+        /* =================================
+           RESPONSIVE
+        ================================= */
+
+        @media (max-width: 640px) {
+
+            .check-circle {
+                width: 50px;
+                height: 50px;
+                font-size: 30px;
+            }
+
+            .order-number {
+                font-size: 40px;
+            }
+        }
+
+        /* En dispositivos táctiles no mostrar
+           el indicador de hover */
+
+        @media (hover: none) {
+
+            .page-card:not(.selected) .selection-overlay {
+                opacity: 0;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div
+    x-data="pdfSelector"
+    x-init="init()"
+    x-cloak
+    class="w-full pb-3"
+>
+
+    <!-- =================================
+         ACCIONES
+    ================================== -->
+
+    <div class="flex flex-wrap gap-2 mb-4">
+
+        <button
+            @click="selectAll()"
+            :disabled="accepted"
+            class="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+        >
+            Todas
+        </button>
+
+        <button
+            @click="clearAll()"
+            :disabled="accepted"
+            class="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+        >
+            Ninguna
+        </button>
+
+        <button
+            @click="invertAll()"
+            :disabled="accepted"
+            class="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+        >
+            Invertir
+        </button>
+
+    </div>
+
+
+    <!-- =================================
+         RESUMEN
+    ================================== -->
+
+    <div
+        class="mb-4 flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3"
+    >
+
+        <span class="text-sm font-medium text-slate-600">
+            Páginas seleccionadas
+        </span>
+
+        <span
+            class="rounded-full bg-sky-100 px-3 py-1 text-sm font-bold text-sky-700"
+            x-text="selected.length"
+        ></span>
+
+    </div>
+
+
+    <!-- =================================
+         GALERÍA PDF
+    ================================== -->
+
+    <div
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
+
+        <template
+            x-for="(page, index) in pages"
+            :key="page.number"
+        >
+
+            <div
+                @click="toggle(index)"
+                @keydown.enter.prevent="toggle(index)"
+                @keydown.space.prevent="toggle(index)"
+                tabindex="0"
+                role="button"
+
+                :aria-pressed="isSelected(index)"
+
+                :class="isSelected(index) ? 'selected' : ''"
+
+                :aria-label="'Página ' + page.number"
+
+                :class="accepted ? 'cursor-default' : 'cursor-pointer'"
+
+                class="page-card relative overflow-hidden rounded-xl border-2 border-slate-200 bg-white p-1.5 focus:outline-none focus:ring-2 focus:ring-sky-300"
+            >
+
+                <!-- IMAGEN -->
+
+                <div class="relative overflow-hidden rounded-md">
+
+                    <img
+                        :src="'data:image/png;base64,' + page.image"
+                        :alt="'Página ' + page.number"
+                        loading="lazy"
+                    >
+
+                    <!-- CAPA CENTRAL -->
+
+                    <div
+                        class="selection-overlay absolute inset-0 flex flex-col items-center justify-center gap-3 bg-sky-500/30"
+                    >
+
+                        <!-- CHECK -->
+
+                        <div class="check-circle">
+                            ✓
+                        </div>
+
+                        <!-- NÚMERO DE ORDEN -->
+
+                        <div
+                            x-show="isSelected(index)"
+                            x-text="order(index)"
+                            class="order-number"
+                        ></div>
+
+                    </div>
+
+                </div>
+
+                <!-- NÚMERO ORIGINAL -->
+
+                <div
+                    class="py-2 text-center text-base font-bold text-slate-600"
+                    x-text="'Página ' + page.number"
+                ></div>
+
+            </div>
+
+        </template>
+
+    </div>
+
+
+    <!-- =================================
+         BOTÓN ACEPTAR
+    ================================== -->
+
+    <div
+        class="sticky bottom-0 mt-5 border-t border-slate-100 bg-white py-3"
+    >
+
+        <button
+            @click="accept()"
+
+            :disabled="selected.length === 0 || accepted"
+
+            class="w-full rounded-xl bg-sky-500 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+
+            <span x-show="!accepted">
+                Aceptar selección
+            </span>
+
+            <span x-show="accepted">
+                Selección enviada ✓
+            </span>
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     ALPINE.JS
+====================================== -->
+
+<script>
+
+document.addEventListener('alpine:init', () => {
+
+    Alpine.data('pdfSelector', () => ({
+
+        // =================================
+        // ESTADOS
+        // =================================
+
+        pages: [],
+
+        selected: [],
+
+        accepted: false,
+
+
+        // =================================
+        // INICIALIZACIÓN
+        // =================================
+
+        init() {
+
+            window.addEventListener('message', (event) => {
+
+                const data = event.data;
+
+                if (data?.type !== 'streamlit:render') {
+                    return;
+                }
+
+                this.pages = data.args.pages || [];
+
+                this.selected = [
+                    ...(data.args.selected || [])
+                ];
+
+                this.accepted = Boolean(
+                    data.args.accepted
+                );
+
+                this.$nextTick(() => {
+                    this.updateHeight();
+                });
+
+            });
+
+            // Registrar componente en Streamlit
+
+            window.parent.postMessage({
+
+                isStreamlitMessage: true,
+
+                type: 'streamlit:componentReady',
+
+                apiVersion: 1
+
+            }, '*');
+
+        },
+
+
+        // =================================
+        // SELECCIONAR / DESELECCIONAR
+        // =================================
+
+        toggle(index) {
+
+            if (this.accepted) return;
+
+            const position = this.selected.indexOf(index);
+
+            if (position !== -1) {
+
+                this.selected.splice(position, 1);
+
+            } else {
+
+                this.selected.push(index);
+
+            }
+
+            // IMPORTANTE:
+            // No enviar información a Streamlit.
+            // Todo se actualiza localmente.
+
+        },
+
+
+        // =================================
+        // COMPROBAR SELECCIÓN
+        // =================================
+
+        isSelected(index) {
+
+            return this.selected.includes(index);
+
+        },
+
+
+        // =================================
+        // ORDEN DE SELECCIÓN
+        // =================================
+
+        order(index) {
+
+            return this.selected.indexOf(index) + 1;
+
+        },
+
+
+        // =================================
+        // SELECCIONAR TODAS
+        // =================================
+
+        selectAll() {
+
+            if (this.accepted) return;
+
+            this.selected = this.pages.map(
+                (page, index) => index
+            );
+
+        },
+
+
+        // =================================
+        // DESELECCIONAR TODAS
+        // =================================
+
+        clearAll() {
+
+            if (this.accepted) return;
+
+            this.selected = [];
+
+        },
+
+
+        // =================================
+        // INVERTIR SELECCIÓN
+        // =================================
+
+        invertAll() {
+
+            if (this.accepted) return;
+
+            const previous = [...this.selected];
+
+            this.selected = this.pages
+                .map((page, index) => index)
+                .filter(index => !previous.includes(index));
+
+        },
+
+
+        // =================================
+        // ACEPTAR SELECCIÓN
+        // =================================
+
+        accept() {
+
+            if (
+                this.selected.length === 0 ||
+                this.accepted
+            ) {
+                return;
+            }
+
+            // Bloquear nuevas modificaciones
+
+            this.accepted = true;
+
+            // ÚNICO ENVÍO A PYTHON
+
+            window.parent.postMessage({
+
+                isStreamlitMessage: true,
+
+                type: 'streamlit:setComponentValue',
+
+                value: {
+
+                    accepted: true,
+
+                    selected: [...this.selected]
+
+                }
+
+            }, '*');
+
+        },
+
+
+        // =================================
+        // ALTURA DEL COMPONENTE
+        // =================================
+
+        updateHeight() {
+
+            window.parent.postMessage({
+
+                isStreamlitMessage: true,
+
+                type: 'streamlit:setFrameHeight',
+
+                height: document.body.scrollHeight + 20
+
+            }, '*');
+
+        }
+
+    }));
+
+});
+
+</script>
+
+</body>
+</html>

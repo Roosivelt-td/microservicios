@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- PDF.js -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs"
+        type="module">
+    </script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+
+        body {
+            margin: 0;
+            background: #f8fafc;
+            font-family: Arial, sans-serif;
+        }
+
+        .page-card {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+        .page-card img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .page-card:hover { border-color: #8bcce9; }
+
+        .selection-overlay { opacity: 0; transition: opacity .2s ease; }
+        .page-card:hover .selection-overlay { opacity: 1; }
+        .page-card.selected .selection-overlay { opacity: 1; }
+
+        .page-card.selected {
+            border-color: #38a9d6;
+            background: #eaf7fd;
+            box-shadow: 0 3px 12px rgba(56,169,214,.15);
+        }
+        .page-card.selected .selection-overlay { background: rgba(56,169,214,.38); }
+
+        .check-circle {
+            width: 58px; height: 58px;
+            display: flex; align-items: center; justify-content: center;
+            border: 3px solid white; border-radius: 50%;
+            background: #36a9d7; color: white;
+            font-size: 34px; font-weight: bold;
+            box-shadow: 0 3px 12px rgba(0,0,0,.2);
+            transition: transform .2s ease, opacity .2s ease;
+        }
+        .page-card:not(.selected):hover .check-circle { opacity: .65; transform: scale(.95); }
+        .page-card.selected .check-circle { opacity: 1; transform: scale(1); }
+
+        .order-number {
+            font-size: 48px; line-height: 1;
+            font-weight: 800; color: white;
+            text-shadow: 0 2px 7px rgba(0,0,0,.5);
+        }
+
+        @media (max-width: 640px) {
+            .check-circle { width: 50px; height: 50px; font-size: 30px; }
+            .order-number { font-size: 40px; }
+        }
+        @media (hover: none) {
+            .page-card:not(.selected) .selection-overlay { opacity: 0; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div
+    x-data="pdfModal"
+    x-init="init()"
+    x-cloak
+    class="w-full p-4 pb-3"
+>
+
+    <!-- ACCIONES -->
+    <div class="flex flex-wrap gap-2 mb-4">
+        <button @click="selectAll()" :disabled="accepted"
+            class="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50">
+            Todas
+        </button>
+        <button @click="clearAll()" :disabled="accepted"
+            class="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50">
+            Ninguna
+        </button>
+        <button @click="invertAll()" :disabled="accepted"
+            class="flex-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50">
+            Invertir
+        </button>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="mb-4 flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
+        <span class="text-sm font-medium text-slate-600">Páginas seleccionadas</span>
+        <span class="rounded-full bg-sky-100 px-3 py-1 text-sm font-bold text-sky-700"
+              x-text="selected.length"></span>
+    </div>
+
+    <!-- ESTADO DE CARGA -->
+    <template x-if="rendering">
+        <div class="py-10 text-center text-sm font-medium text-sky-700">
+            Renderizando páginas… <span x-text="progress"></span>
+        </div>
+    </template>
+
+    <!-- GALERÍA -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <template x-for="(page, index) in pages" :key="page.number">
+            <div
+                @click="toggle(index)"
+                @keydown.enter.prevent="toggle(index)"
+                @keydown.space.prevent="toggle(index)"
+                tabindex="0"
+                role="button"
+                :aria-pressed="isSelected(index)"
+                :class="isSelected(index) ? 'selected' : ''"
+                :aria-label="'Página ' + page.number"
+                :class="accepted ? 'cursor-default' : 'cursor-pointer'"
+                class="page-card relative overflow-hidden rounded-xl border-2 border-slate-200 bg-white p-1.5 focus:outline-none focus:ring-2 focus:ring-sky-300"
+            >
+                <div class="relative overflow-hidden rounded-md">
+                    <img :src="'data:image/png;base64,' + page.image"
+                         :alt="'Página ' + page.number"
+                         loading="lazy">
+
+                    <div class="selection-overlay absolute inset-0 flex flex-col items-center justify-center gap-3 bg-sky-500/30">
+                        <div class="check-circle">✓</div>
+                        <div x-show="isSelected(index)" x-text="order(index)" class="order-number"></div>
+                    </div>
+                </div>
+
+                <div class="py-2 text-center text-base font-bold text-slate-600"
+                     x-text="'Página ' + page.number"></div>
+            </div>
+        </template>
+    </div>
+
+    <!-- BOTÓN ACEPTAR -->
+    <div class="sticky bottom-0 mt-5 border-t border-slate-100 bg-white py-3">
+        <button
+            @click="accept()"
+            :disabled="selected.length === 0 || accepted"
+            class="w-full rounded-xl bg-sky-500 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+            <span x-show="!accepted">Aceptar selección</span>
+            <span x-show="accepted">Selección enviada ✓</span>
+        </button>
+    </div>
+
+</div>
+
+<script type="module">
+import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+
+document.addEventListener('alpine:init', () => {
+    Alpine.data('pdfModal', () => ({
+
+        pages: [],
+        selected: [],
+        accepted: false,
+        rendering: false,
+        progress: '',
+        pdfBase64: '',
+
+        init() {
+            // Avisar al index.html que el modal está listo
+            window.parent.postMessage({
+                source: 'pdf-modal',
+                type: 'modal-ready'
+            }, '*');
+
+            // Escuchar datos del index.html
+            window.addEventListener('message', async (event) => {
+                const data = event.data;
+                if (!data || data.source !== 'pdf-uploader') return;
+
+                if (data.type === 'pdf-data' && data.pdf_base64) {
+                    this.pdfBase64 = data.pdf_base64;
+                    await this.renderPdf();
+                }
+            });
+        },
+
+        async renderPdf() {
+            if (!this.pdfBase64) return;
+
+            this.rendering = true;
+            this.progress = '';
+            this.pages = [];
+            this.selected = [];
+            this.accepted = false;
+
+            try {
+                // Convertir base64 a Uint8Array
+                const binary = atob(this.pdfBase64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+                const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+                const total = pdf.numPages;
+
+                for (let n = 1; n <= total; n++) {
+                    this.progress = `(${n}/${total})`;
+
+                    const page = await pdf.getPage(n);
+                    const viewport = page.getViewport({ scale: 1.5 });
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const comma = dataUrl.indexOf(',');
+
+                    this.pages.push({
+                        number: n,
+                        image: comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl
+                    });
+                }
+
+                this.$nextTick(() => this.updateHeight());
+            } catch (err) {
+                console.error(err);
+                alert('No se pudo renderizar el PDF: ' + err.message);
+            } finally {
+                this.rendering = false;
+            }
+        },
+
+        toggle(index) {
+            if (this.accepted) return;
+            const position = this.selected.indexOf(index);
+            if (position !== -1) this.selected.splice(position, 1);
+            else this.selected.push(index);
+        },
+
+        isSelected(index) {
+            return this.selected.includes(index);
+        },
+
+        order(index) {
+            return this.selected.indexOf(index) + 1;
+        },
+
+        selectAll() {
+            if (this.accepted) return;
+            this.selected = this.pages.map((page, index) => index);
+        },
+
+        clearAll() {
+            if (this.accepted) return;
+            this.selected = [];
+        },
+
+        invertAll() {
+            if (this.accepted) return;
+            const previous = [...this.selected];
+            this.selected = this.pages
+                .map((page, index) => index)
+                .filter(index => !previous.includes(index));
+        },
+
+        accept() {
+            if (this.selected.length === 0 || this.accepted) return;
+            this.accepted = true;
+
+            // Enviar al index.html (que a su vez enviará a Streamlit)
+            window.parent.postMessage({
+                source: 'pdf-modal',
+                type: 'modal-accept',
+                selected: [...this.selected]
+            }, '*');
+        },
+
+        updateHeight() {
+            window.parent.postMessage({
+                source: 'pdf-modal',
+                type: 'modal-resize',
+                height: document.body.scrollHeight + 20
+            }, '*');
+        }
+    }));
+});
+</script>
+
+</body>
+</html>
