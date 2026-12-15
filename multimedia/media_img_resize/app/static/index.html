@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor e Image Resizer - BentoPDF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; }
+        .bento-card { background-color: #111827; border: 1px solid #1f2937; }
+        .editor-container {
+            position: relative;
+            width: 100%;
+            height: 420px;
+            background: #000;
+            border-radius: 1rem;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .editor-container:active {
+            cursor: grabbing;
+        }
+        .image-wrapper {
+            position: absolute;
+            display: inline-block;
+            transform-origin: center center;
+        }
+        #sourceImage {
+            display: block;
+            max-width: none;
+            height: auto;
+            pointer-events: none;
+        }
+        /* Crop Box strictly bound inside container viewport so it never hides or gets cut off */
+        .fixed-crop-box {
+            position: absolute;
+            border: 2px dashed #6366f1;
+            background: rgba(99, 102, 241, 0.15);
+            cursor: move;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+            z-index: 20;
+        }
+        .handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #6366f1;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            z-index: 25;
+        }
+        .handle-tl { top: -7px; left: -7px; cursor: nwse-resize; }
+        .handle-tr { top: -7px; right: -7px; cursor: nesw-resize; }
+        .handle-bl { bottom: -7px; left: -7px; cursor: nesw-resize; }
+        .handle-br { bottom: -7px; right: -7px; cursor: nwse-resize; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="border-b border-gray-800 bg-[#0b0f19]/80 backdrop-blur sticky top-0 z-50">
+        <div class="container mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-cubes text-lg"></i>
+                </div>
+                <span class="font-bold text-xl tracking-wide text-white">Bento<span class="text-indigo-400">PDF</span></span>
+            </div>
+            <nav class="flex items-center space-x-6 text-sm text-gray-300 font-medium">
+                <a href="http://localhost:7000" class="hover:text-indigo-400 transition flex items-center space-x-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Dashboard Principal</span>
+                </a>
+                <span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3 py-1 rounded-full text-xs font-semibold">
+                    Puerto 7016
+                </span>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8 flex-grow flex items-center justify-center">
+        <div class="max-w-3xl w-full bento-card rounded-3xl p-8 shadow-2xl space-y-6">
+
+            <div class="flex items-center space-x-4">
+                <div class="bg-indigo-600/20 border border-indigo-500/30 p-3.5 rounded-2xl text-indigo-400">
+                    <i class="fa-solid fa-crop-simple text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white">Editor Manual de Imagen & Cuadrado (1:1)</h1>
+                    <p class="text-xs text-gray-400">Las líneas de recorte siempre permanecen dentro de la ventana y visibles.</p>
+                </div>
+            </div>
+
+            <form onsubmit="submitResize(event)" class="space-y-5">
+                <!-- Dropzone -->
+                <div id="dropzone" class="border-2 border-dashed border-gray-700 bg-gray-900/40 hover:bg-gray-900 hover:border-indigo-500 rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center group">
+                    <div class="bg-indigo-600/10 p-3 rounded-xl text-indigo-400 mb-2 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-1">Sube una imagen para verla completa y editarla</p>
+                    <p class="text-xs text-gray-400">Soporta JPG, PNG, WEBP</p>
+                    <input type="file" id="img-files" accept="image/*" class="hidden" onchange="handleFile(this.files[0])">
+                </div>
+
+                <!-- Top Bar with Checkbox & Change Image Button (Hidden initially) -->
+                <div id="changeImgBar" class="hidden flex flex-col sm:flex-row items-center justify-between bg-gray-900/60 border border-gray-800 p-3.5 rounded-2xl gap-3">
+                    <div class="flex items-center space-x-3">
+                        <input type="checkbox" id="freeResizeMode" onchange="toggleFreeMode()" class="w-4 h-4 text-indigo-600 bg-gray-800 border-gray-700 rounded focus:ring-indigo-500">
+                        <label for="freeResizeMode" class="text-xs font-bold text-white cursor-pointer flex items-center space-x-2">
+                            <i class="fa-solid fa-sliders text-indigo-400"></i>
+                            <span>Activar cambio de tamaño libre con dígitos (No cuadrado)</span>
+                        </label>
+                    </div>
+                    <button type="button" onclick="triggerChangeImage()" class="bg-gray-800 hover:bg-gray-700 text-indigo-400 border border-indigo-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center space-x-2 flex-shrink-0">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>cambiar img</span>
+                    </button>
+                </div>
+
+                <!-- Interactive Editor Preview Area -->
+                <div id="editorSection" class="hidden text-center space-y-3 bg-black/40 p-4 rounded-2xl border border-gray-800">
+                    <div class="flex items-center justify-between text-xs text-gray-400 px-2">
+                        <span id="editorHint">El selector se mantiene siempre visible dentro de la ventana</span>
+                        <div class="flex items-center space-x-3">
+                            <span id="imgDimensions" class="font-mono text-indigo-400"></span>
+                            <div class="flex items-center space-x-1 bg-gray-800 border border-gray-700 rounded-lg p-1">
+                                <button type="button" onclick="zoomOut()" class="w-7 h-7 flex items-center justify-center hover:bg-gray-700 text-gray-200 rounded transition" title="Alejar (-)"><i class="fa-solid fa-magnifying-glass-minus text-xs"></i></button>
+                                <span id="zoomLevelText" class="font-mono text-[11px] text-gray-300 px-1">100%</span>
+                                <button type="button" onclick="zoomIn()" class="w-7 h-7 flex items-center justify-center hover:bg-gray-700 text-gray-200 rounded transition" title="Acercar (+)"><i class="fa-solid fa-magnifying-glass-plus text-xs"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="editor-container" id="editorContainer">
+                        <div class="image-wrapper" id="imageWrapper">
+                            <img id="sourceImage" alt="Source">
+                        </div>
+                        <div id="fixedCropBox" class="fixed-crop-box">
+                            <div class="handle handle-tl" data-handle="tl"></div>
+                            <div class="handle handle-tr" data-handle="tr"></div>
+                            <div class="handle handle-bl" data-handle="bl"></div>
+                            <div class="handle handle-br" data-handle="br"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Square Size Single Input -->
+                <div id="squareInputContainer" class="bg-gray-900/40 border border-gray-800 rounded-2xl p-4 space-y-2">
+                    <label class="block text-xs font-semibold text-indigo-300" for="squareSizeInput">Tamaño Cuadrado Final (px):</label>
+                    <input type="number" id="squareSizeInput" placeholder="Ej. 600" oninput="updateSquareSizeFromInput(this.value)" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <p class="text-[11px] text-gray-400">Al escribir aquí, el cuadro se ajustará a un tamaño cuadrado perfecto (1:1).</p>
+                </div>
+
+                <!-- Free Resize Inputs (Hidden by default) -->
+                <div id="freeInputsContainer" class="hidden grid grid-cols-2 gap-3 bg-gray-900/40 border border-gray-800 rounded-2xl p-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1" for="width">Ancho Libre (px):</label>
+                        <input type="number" id="width" placeholder="Ancho" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1" for="height">Alto Libre (px):</label>
+                        <input type="number" id="height" placeholder="Alto" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Descargar Imagen Procesada</span>
+                </button>
+            </form>
+
+            <div id="notification" class="hidden p-4 rounded-xl text-xs font-medium"></div>
+        </div>
+    </main>
+
+    <script>
+        let selectedFile = null;
+        let imgElement = document.getElementById('sourceImage');
+        let fixedCropBox = document.getElementById('fixedCropBox');
+        let imageWrapper = document.getElementById('imageWrapper');
+        let editorContainer = document.getElementById('editorContainer');
+
+        let currentZoom = 1.0;
+        let minZoom = 1.0;
+        let panX = 0, panY = 0;
+        let baseImgW = 0, baseImgH = 0;
+        let cropSize = 250;
+        let cropBoxX = 0, cropBoxY = 0;
+
+        let isDraggingBox = false, isPanningImg = false, activeHandle = null;
+        let startX = 0, startY = 0;
+        let startCropX = 0, startCropY = 0, startCropSize = 250;
+        let startPanX = 0, startPanY = 0;
+
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('img-files');
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-500', 'bg-gray-900'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-indigo-500', 'bg-gray-900'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-indigo-500', 'bg-gray-900');
+            if(e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+        });
+
+        function triggerChangeImage() {
+            fileInput.click();
+        }
+
+        function handleFile(file) {
+            if(!file) return;
+            selectedFile = file;
+
+            document.getElementById('dropzone').classList.add('hidden');
+            document.getElementById('changeImgBar').classList.remove('hidden');
+
+            const url = URL.createObjectURL(file);
+            imgElement.src = url;
+            imgElement.onload = () => {
+                document.getElementById('editorSection').classList.remove('hidden');
+                document.getElementById('imgDimensions').textContent = `${imgElement.naturalWidth} x ${imgElement.naturalHeight} px`;
+
+                const containerW = editorContainer.clientWidth - 40;
+                const containerH = 380;
+                const natW = imgElement.naturalWidth;
+                const natH = imgElement.naturalHeight;
+
+                const scale = Math.min(containerW / natW, containerH / natH);
+                baseImgW = natW * scale;
+                baseImgH = natH * scale;
+
+                imgElement.style.width = baseImgW + 'px';
+                imgElement.style.height = baseImgH + 'px';
+
+                minZoom = 1.0;
+                currentZoom = 1.0;
+                panX = 0; panY = 0;
+
+                initCropBox();
+                applyTransform();
+            };
+        }
+
+        function getImageRect() {
+            const containerW = editorContainer.clientWidth;
+            const containerH = editorContainer.clientHeight;
+            const scaledW = baseImgW * currentZoom;
+            const scaledH = baseImgH * currentZoom;
+            const imgCenterX = containerW / 2 + panX;
+            const imgCenterY = containerH / 2 + panY;
+            const imgLeft = imgCenterX - scaledW / 2;
+            const imgTop = imgCenterY - scaledH / 2;
+            return { left: imgLeft, top: imgTop, width: scaledW, height: scaledH };
+        }
+
+        function initCropBox() {
+            const containerW = editorContainer.clientWidth;
+            const containerH = editorContainer.clientHeight;
+            const imgRect = getImageRect();
+            const minDim = Math.min(imgRect.width, imgRect.height) * 0.7;
+            cropSize = Math.floor(Math.min(minDim, containerW - 40, containerH - 40));
+            cropBoxX = Math.floor((containerW - cropSize) / 2);
+            cropBoxY = Math.floor((containerH - cropSize) / 2);
+            updateCropBoxUI();
+        }
+
+        function updateCropBoxUI() {
+            const containerW = editorContainer.clientWidth;
+            const containerH = editorContainer.clientHeight;
+            const imgRect = getImageRect();
+
+            // Crop box must stay strictly inside both container viewport AND image rendered rect
+            const maxAllowedSize = Math.min(containerW - 20, containerH - 20, imgRect.width, imgRect.height);
+            cropSize = Math.max(50, Math.min(cropSize, maxAllowedSize));
+
+            // Constrain within container viewport (0 to containerW/containerH) AND inside image rect
+            const minX = Math.max(0, imgRect.left);
+            const minY = Math.max(0, imgRect.top);
+            const maxX = Math.min(containerW - cropSize, imgRect.left + imgRect.width - cropSize);
+            const maxY = Math.min(containerH - cropSize, imgRect.top + imgRect.height - cropSize);
+
+            cropBoxX = Math.max(minX, Math.min(cropBoxX, maxX));
+            cropBoxY = Math.max(minY, Math.min(cropBoxY, maxY));
+
+            fixedCropBox.style.width = cropSize + 'px';
+            fixedCropBox.style.height = cropSize + 'px';
+            fixedCropBox.style.left = cropBoxX + 'px';
+            fixedCropBox.style.top = cropBoxY + 'px';
+
+            document.getElementById('squareSizeInput').value = Math.round(cropSize * (imgElement.naturalWidth / baseImgW) / currentZoom);
+        }
+
+        function applyTransform() {
+            const scaledW = baseImgW * currentZoom;
+            const scaledH = baseImgH * currentZoom;
+            const containerW = editorContainer.clientWidth;
+            const containerH = editorContainer.clientHeight;
+
+            const maxPanX = Math.max(0, (scaledW - containerW) / 2);
+            const maxPanY = Math.max(0, (scaledH - containerH) / 2);
+            panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+            panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+
+            imageWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${currentZoom})`;
+            imageWrapper.style.left = (containerW / 2 - baseImgW / 2) + 'px';
+            imageWrapper.style.top = (containerH / 2 - baseImgH / 2) + 'px';
+
+            document.getElementById('zoomLevelText').textContent = Math.round(currentZoom * 100) + '%';
+            updateCropBoxUI();
+        }
+
+        function zoomIn() {
+            currentZoom = Math.min(currentZoom + 0.25, 4.0);
+            applyTransform();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(currentZoom - 0.25, minZoom);
+            applyTransform();
+        }
+
+        fixedCropBox.addEventListener('mousedown', (e) => {
+            if (e.target.classList.contains('handle')) return;
+            isDraggingBox = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startCropX = cropBoxX;
+            startCropY = cropBoxY;
+            e.stopPropagation();
+            e.preventDefault();
+        });
+
+        document.querySelectorAll('.handle').forEach(handle => {
+            handle.addEventListener('mousedown', (e) => {
+                activeHandle = handle.getAttribute('data-handle');
+                isDraggingBox = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                startCropX = cropBoxX;
+                startCropY = cropBoxY;
+                startCropSize = cropSize;
+                e.stopPropagation();
+                e.preventDefault();
+            });
+        });
+
+        editorContainer.addEventListener('mousedown', (e) => {
+            if (e.target.closest('#fixedCropBox')) return;
+            isPanningImg = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startPanX = panX;
+            startPanY = panY;
+            e.preventDefault();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            const containerW = editorContainer.clientWidth;
+            const containerH = editorContainer.clientHeight;
+            const imgRect = getImageRect();
+
+            if (isDraggingBox) {
+                let dx = e.clientX - startX;
+                let dy = e.clientY - startY;
+
+                cropBoxX = startCropX + dx;
+                cropBoxY = startCropY + dy;
+                updateCropBoxUI();
+            } else if (activeHandle) {
+                let dx = e.clientX - startX;
+                let dy = e.clientY - startY;
+                let delta = Math.max(dx, dy);
+
+                let newSize = startCropSize;
+                let newX = startCropX;
+                let newY = startCropY;
+
+                if (activeHandle === 'br') {
+                    newSize = startCropSize + delta;
+                } else if (activeHandle === 'tl') {
+                    newSize = startCropSize - delta;
+                    newX = startCropX + delta;
+                    newY = startCropY + delta;
+                } else if (activeHandle === 'tr') {
+                    newSize = startCropSize + Math.max(dx, -dy);
+                    newY = startCropY - Math.max(dx, -dy);
+                } else if (activeHandle === 'bl') {
+                    newSize = startCropSize + Math.max(-dx, dy);
+                    newX = startCropX - Math.max(-dx, dy);
+                }
+
+                if (newSize >= 50 && newX >= imgRect.left && newY >= imgRect.top && newX + newSize <= imgRect.left + imgRect.width && newY + newSize <= imgRect.top + imgRect.height) {
+                    cropSize = newSize;
+                    cropBoxX = newX;
+                    cropBoxY = newY;
+                    updateCropBoxUI();
+                }
+            } else if (isPanningImg) {
+                let dx = e.clientX - startX;
+                let dy = e.clientY - startY;
+                panX = startPanX + dx;
+                panY = startPanY + dy;
+                applyTransform();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingBox = false;
+            isPanningImg = false;
+            activeHandle = null;
+        });
+
+        function updateSquareSizeFromInput(val) {
+            let sz = parseInt(val);
+            if (isNaN(sz) || sz <= 0) return;
+            const imgRect = getImageRect();
+            let scale = (baseImgW * currentZoom) / imgElement.naturalWidth;
+            cropSize = Math.min(Math.floor(sz * scale), imgRect.width, imgRect.height);
+            if (cropSize >= 50) {
+                updateCropBoxUI();
+            }
+        }
+
+        function toggleFreeMode() {
+            const isFree = document.getElementById('freeResizeMode').checked;
+            document.getElementById('squareInputContainer').classList.toggle('hidden', isFree);
+            document.getElementById('freeInputsContainer').classList.toggle('hidden', !isFree);
+            fixedCropBox.classList.toggle('hidden', isFree);
+            document.getElementById('editorHint').textContent = isFree ? 'Modo Libre activo (ingresa ancho y alto)' : 'Las líneas de recorte siempre permanecen dentro de la ventana y visibles';
+        }
+
+        async function submitResize(e) {
+            e.preventDefault();
+            if(!selectedFile) { alert('Sube o selecciona una imagen'); return; }
+
+            const isFree = document.getElementById('freeResizeMode').checked;
+            const ext = selectedFile.name.substring(selectedFile.name.lastIndexOf('.'));
+            let suggestedName = isFree ? 'imagen_redimensionada' + ext : 'imagen_cuadrada' + ext;
+            let handle = null;
+
+            if ('showSaveFilePicker' in window) {
+                try {
+                    const mime = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
+                    handle = await window.showSaveFilePicker({
+                        suggestedName: suggestedName,
+                        types: [{ description: 'Image File', accept: { [mime]: [ext] } }]
+                    });
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            } else {
+                const customName = prompt('Nombre para la imagen:', suggestedName);
+                if (!customName) return;
+                suggestedName = customName;
+            }
+
+            const fd = new FormData();
+            fd.append('files', selectedFile);
+
+            if (isFree) {
+                fd.append('square', 'false');
+                const w = document.getElementById('width').value;
+                const h = document.getElementById('height').value;
+                if(w) fd.append('width', w);
+                if(h) fd.append('height', h);
+            } else {
+                fd.append('square', 'true');
+                const imgRect = getImageRect();
+                let relCropX = (cropBoxX - imgRect.left) / currentZoom;
+                let relCropY = (cropBoxY - imgRect.top) / currentZoom;
+                let relCropSize = cropSize / currentZoom;
+
+                let scale = imgElement.naturalWidth / baseImgW;
+                let realX = Math.round(relCropX * scale);
+                let realY = Math.round(relCropY * scale);
+                let realSize = Math.round(relCropSize * scale);
+
+                fd.append('crop_x', realX);
+                fd.append('crop_y', realY);
+                fd.append('crop_size', realSize);
+                fd.append('size', realSize);
+            }
+
+            const notif = document.getElementById('notification');
+            notif.className = 'mt-4 p-4 rounded-xl text-xs bg-indigo-950/50 border border-indigo-500/30 text-indigo-300';
+            notif.textContent = 'Procesando imagen...';
+            notif.classList.remove('hidden');
+
+            try {
+                const res = await fetch('/resize', { method: 'POST', body: fd });
+                if(!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.detail || 'Error procesando imagen');
+                }
+                const blob = await res.blob();
+
+                if (handle) {
+                    const writable = await handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    notif.className = 'mt-4 p-4 rounded-xl text-xs bg-emerald-950/50 border border-emerald-500/30 text-emerald-300';
+                    notif.textContent = '¡Imagen procesada y guardada con éxito!';
+                } else {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = suggestedName;
+                    a.click();
+                    notif.className = 'mt-4 p-4 rounded-xl text-xs bg-emerald-950/50 border border-emerald-500/30 text-emerald-300';
+                    notif.textContent = '¡Imagen procesada con éxito!';
+                }
+            } catch(err) {
+                notif.className = 'mt-4 p-4 rounded-xl text-xs bg-red-950/50 border border-red-500/30 text-red-300';
+                notif.textContent = err.message;
+            }
+        }
+    </script>
+</body>
+</html>
